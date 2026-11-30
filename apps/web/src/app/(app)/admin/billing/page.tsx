@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  TrendingUp, DollarSign, CreditCard, Star,
+  TrendingUp, DollarSign, CreditCard,
   ExternalLink, FileText, RefreshCw, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +27,6 @@ interface SubscriptionRow {
   currency: string | null;
   currentPeriodEnd: number | null;
   cancelAtPeriodEnd: boolean;
-  chrmnexusSubscribed: boolean;
 }
 
 interface InvoiceRow {
@@ -47,7 +46,6 @@ interface BillingData {
     mrr: number;
     totalCollected: number;
     activeStandardSubs: number;
-    activeChrmnexusSubs: number;
   };
   subscriptions: SubscriptionRow[];
   recentInvoices: InvoiceRow[];
@@ -159,11 +157,6 @@ export default function AdminBillingPage() {
           label="Standard Subs" value={isLoading ? "—" : (summary?.activeStandardSubs ?? 0).toString()}
           sub="active"
         />
-        <SummaryCard
-          icon={Star} color="bg-amber-100 text-amber-600"
-          label="CHRMNEXUS Subs" value={isLoading ? "—" : (summary?.activeChrmnexusSubs ?? 0).toString()}
-          sub="active"
-        />
       </div>
 
       {/* Subscriptions table */}
@@ -217,9 +210,6 @@ export default function AdminBillingPage() {
                       <Badge variant={row.tier === "standard" ? "success" : "secondary"} className="text-xs">
                         {row.tier}
                       </Badge>
-                      {row.chrmnexusSubscribed && (
-                        <Badge variant="warning" className="text-xs ml-1">CHRMNEXUS</Badge>
-                      )}
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex gap-1">

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, CreditCard, Zap, User, Lock, Mail, ExternalLink, Receipt, Briefcase, UserCheck } from "lucide-react";
+import { CheckCircle2, CreditCard, User, Lock, Mail, ExternalLink, Receipt, Briefcase, UserCheck } from "lucide-react";
 
 // Isolated component so useSearchParams is inside a Suspense boundary (required by Next.js 15)
 function PaymentVerifier() {
@@ -45,28 +45,6 @@ function PaymentVerifier() {
         });
     }
 
-    if (searchParams.get("chrmnexus") === "1") {
-      setVerifying(true);
-      fetch("/api/v1/chrmnexus/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId }),
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.success) {
-            toast.success("🎉 CHRMNEXUS Apply Access is now active!");
-            window.location.replace("/settings");
-          } else {
-            setVerifying(false);
-            toast.error(data.error ?? "Could not verify CHRMNEXUS payment. Please contact support.");
-          }
-        })
-        .catch(() => {
-          setVerifying(false);
-          toast.error("Could not verify payment. Please contact support.");
-        });
-    }
   }, [searchParams]);
 
   if (!verifying) return null;
@@ -222,19 +200,7 @@ export default function SettingsPage() {
     }
   }
 
-  async function subscribeChrmnexus() {
-    try {
-      const res = await fetch("/api/v1/chrmnexus/subscribe", { method: "POST" });
-      const data = await res.json();
-      if (data.url) window.location.href = data.url;
-      else toast.error(data.error ?? "Failed to start checkout.");
-    } catch {
-      toast.error("Checkout failed. Please try again.");
-    }
-  }
-
   const tier = user?.tier ?? "free";
-  const chrmnexusSubscribed = user?.chrmnexusSubscribed === "true" || (user as Record<string, unknown> | undefined)?.chrmnexusSubscribed === true;
 
   if (sessionLoading) return <SettingsSkeleton />;
 
@@ -490,39 +456,6 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {/* ── CHRMNEXUS Add-On ── */}
-      <Card id="chrmnexus">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Zap className="w-5 h-5 text-amber-500" />CHRMNEXUS Job Board</CardTitle>
-          <CardDescription>Apply for jobs on the CHRMNEXUS board (cloudsourcehrm.com)</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {chrmnexusSubscribed ? (
-            <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-              <CheckCircle2 className="w-5 h-5 text-green-600" />
-              <div>
-                <p className="font-medium text-green-800">CHRMNEXUS Add-On Active</p>
-                <p className="text-sm text-green-700">You can view and apply for jobs on the CHRMNEXUS board</p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">View jobs for free. Pay to unlock applications.</p>
-              <div className="p-4 border rounded-lg space-y-2">
-                <p className="font-semibold">CHRMNEXUS Apply Add-On</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>✓ Submit applications directly from member portal</li>
-                  <li>✓ Track application status</li>
-                  <li>✓ Save jobs for later</li>
-                </ul>
-                <Button variant="outline" className="w-full mt-3" onClick={subscribeChrmnexus}>
-                  Add CHRMNEXUS Apply Access
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

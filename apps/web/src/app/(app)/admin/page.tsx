@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import {
   Users, Mail, FileUp, UserCheck, TrendingUp, CreditCard,
-  Star, Send, CheckCircle2, MousePointerClick, XCircle, ArrowRight, Activity,
+  Send, CheckCircle2, MousePointerClick, XCircle, ArrowRight, Activity,
 } from "lucide-react";
 
 export default async function AdminPage() {
@@ -18,14 +18,11 @@ export default async function AdminPage() {
   // ── User stats ────────────────────────────────────────────────────
   const [totalUsers]       = await db.select({ count: count() }).from(users);
   const [standardUsers]    = await db.select({ count: count() }).from(users).where(eq(users.tier, "standard"));
-  const [chrmnexusUsers]   = await db.select({ count: count() }).from(users).where(eq(users.chrmnexusSubscribed, true));
   const [verifiedUsers]    = await db.select({ count: count() }).from(users).where(eq(users.emailVerified, true));
 
   // ── Revenue estimate ──────────────────────────────────────────────
-  const standardMRR = (standardUsers?.count ?? 0) * 95;
-  // CHRMNEXUS subscription price — estimate $29/mo (adjust if different)
-  const chrmnexusMRR = (chrmnexusUsers?.count ?? 0) * 29;
-  const estimatedMRR = standardMRR + chrmnexusMRR;
+  const standardMRR  = (standardUsers?.count ?? 0) * 95;
+  const estimatedMRR = standardMRR;
 
   // ── Requirement / email stats ─────────────────────────────────────
   const [totalCampaigns]   = await db.select({ count: count() }).from(campaigns).where(isNull(campaigns.deletedAt));
@@ -52,13 +49,12 @@ export default async function AdminPage() {
 
   // ── Recent signups (last 10) ──────────────────────────────────────
   const recentSignups = await db.select({
-    id:                users.id,
-    name:              users.name,
-    email:             users.email,
-    tier:              users.tier,
-    emailVerified:     users.emailVerified,
-    chrmnexusSubscribed: users.chrmnexusSubscribed,
-    createdAt:         users.createdAt,
+    id:            users.id,
+    name:          users.name,
+    email:         users.email,
+    tier:          users.tier,
+    emailVerified: users.emailVerified,
+    createdAt:     users.createdAt,
   }).from(users).orderBy(desc(users.createdAt)).limit(10);
 
   return (
@@ -75,7 +71,6 @@ export default async function AdminPage() {
           <StatCard icon={Users} color="bg-blue-100 text-blue-600" label="Total Users" value={totalUsers?.count ?? 0} />
           <StatCard icon={CheckCircle2} color="bg-teal-100 text-teal-600" label="Verified Users" value={verifiedUsers?.count ?? 0} sub={`${totalUsers?.count ? ((verifiedUsers?.count ?? 0) / (totalUsers?.count) * 100).toFixed(0) : 0}% verified`} />
           <StatCard icon={CreditCard} color="bg-purple-100 text-purple-600" label="Standard Subscribers" value={standardUsers?.count ?? 0} sub="$95/mo each" />
-          <StatCard icon={Star} color="bg-amber-100 text-amber-600" label="CHRMNEXUS Subscribers" value={chrmnexusUsers?.count ?? 0} sub="Apply access" />
         </div>
       </div>
 
@@ -89,7 +84,7 @@ export default async function AdminPage() {
             <p className="text-xs text-green-700 font-medium uppercase tracking-wide mb-0.5">Estimated MRR</p>
             <p className="text-3xl font-bold text-green-800">${estimatedMRR.toLocaleString()}</p>
             <p className="text-xs text-green-600 mt-0.5">
-              ${standardMRR.toLocaleString()} Standard + ${chrmnexusMRR.toLocaleString()} CHRMNEXUS
+              ${standardMRR.toLocaleString()} Standard — active subscriptions only
             </p>
           </div>
         </CardContent>
@@ -177,14 +172,9 @@ export default async function AdminPage() {
                     <td className="px-4 py-2.5 font-medium">{u.name}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
                     <td className="px-4 py-2.5">
-                      <span className="inline-flex gap-1">
-                        <Badge variant={u.tier === "standard" ? "success" : "secondary"} className="text-xs">
-                          {u.tier}
-                        </Badge>
-                        {u.chrmnexusSubscribed && (
-                          <Badge variant="warning" className="text-xs">CHRMNEXUS</Badge>
-                        )}
-                      </span>
+                      <Badge variant={u.tier === "standard" ? "success" : "secondary"} className="text-xs">
+                        {u.tier}
+                      </Badge>
                     </td>
                     <td className="px-4 py-2.5">
                       {u.emailVerified
