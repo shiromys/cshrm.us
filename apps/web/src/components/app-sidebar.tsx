@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
-type NavItem = { href: string; icon: React.ComponentType<{ className?: string }>; label: string };
+type NavItem = { href: string; icon: React.ComponentType<{ className?: string }>; label: string; external?: boolean };
 
 const COMMON_NAV: NavItem[] = [
   { href: "/dashboard",         icon: LayoutDashboard, label: "Dashboard" },
@@ -28,7 +28,7 @@ const HOTLIST_NAV: NavItem[] = [
 ];
 
 const BOTTOM_NAV: NavItem[] = [
-  { href: "/jobs",              icon: Briefcase,       label: "CHRMNEXUS Jobs" },
+  { href: "https://www.cloudsourcehrm.com/", icon: Briefcase, label: "CHRMNEXUS Jobs", external: true },
   { href: "/settings",          icon: Settings,        label: "Settings" },
 ];
 
@@ -87,18 +87,26 @@ export function AppSidebar() {
       <nav className="flex-1 p-4 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = pathname.startsWith(item.href);
-          return (
-            <Link
+          const active = !item.external && pathname.startsWith(item.href);
+          const cls = cn(
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
+            active
+              ? "bg-white/20 text-white font-medium"
+              : "text-blue-100 hover:bg-white/10 hover:text-white"
+          );
+          return item.external ? (
+            <a
               key={item.href}
               href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
-                active
-                  ? "bg-white/20 text-white font-medium"
-                  : "text-blue-100 hover:bg-white/10 hover:text-white"
-              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cls}
             >
+              <Icon className="w-4 h-4 shrink-0" />
+              {item.label}
+            </a>
+          ) : (
+            <Link key={item.href} href={item.href} className={cls}>
               <Icon className="w-4 h-4 shrink-0" />
               {item.label}
             </Link>
