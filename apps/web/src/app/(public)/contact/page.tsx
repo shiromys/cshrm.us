@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MessageSquare, Clock, Send } from "lucide-react";
+import { Mail, Clock, Send, MapPin } from "lucide-react";
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
@@ -43,21 +43,22 @@ export default function ContactPage() {
               <Mail className="w-5 h-5 text-pub-600" />
             </div>
             <h3 className="font-semibold text-slate-900 mb-1">Email Us</h3>
-            <p className="text-sm text-slate-500 mb-2">For general and billing enquiries:</p>
-            <a href="mailto:support@shirotechnologies.com" className="text-sm text-pub-600 hover:underline font-medium">
-              support@shirotechnologies.com
+            <p className="text-sm text-slate-500 mb-2">For all enquiries — general, billing, and support:</p>
+            <a href="mailto:info@cloudsourcehrm.us" className="text-sm text-pub-600 hover:underline font-medium">
+              info@cloudsourcehrm.us
             </a>
           </div>
 
           <div className="bg-slate-50 rounded-xl p-6 border border-slate-100">
             <div className="w-10 h-10 bg-pub-100 rounded-lg flex items-center justify-center mb-4">
-              <MessageSquare className="w-5 h-5 text-pub-600" />
+              <MapPin className="w-5 h-5 text-pub-600" />
             </div>
-            <h3 className="font-semibold text-slate-900 mb-1">Sales &amp; Partnerships</h3>
-            <p className="text-sm text-slate-500 mb-2">Interested in a custom plan or integration?</p>
-            <a href="mailto:info@shirotechnologies.com" className="text-sm text-pub-600 hover:underline font-medium">
-              info@shirotechnologies.com
-            </a>
+            <h3 className="font-semibold text-slate-900 mb-1">Our Office</h3>
+            <p className="text-sm text-slate-500 leading-relaxed">
+              Shiro Technologies LLC<br />
+              5080 Spectrum Drive, Suite 575E<br />
+              Addison, Texas 75001, USA
+            </p>
           </div>
 
           <div className="bg-slate-50 rounded-xl p-6 border border-slate-100">
