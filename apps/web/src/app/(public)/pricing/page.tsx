@@ -3,25 +3,25 @@ import { CheckCircle2, X, Zap } from "lucide-react";
 
 const FREE: [string, boolean][] = [
   ["Access platform contact database (employers & candidates)", true],
-  ["Browse CHRM NEXUS job requirements", true],
   ["Create and share candidate hotlists", true],
+  ["CHRM NEXUS job board (cloudsourcehrm.com)", true],
+  ["Submit support tickets", true],
   ["Basic dashboard", true],
-  ["Unlimited email campaigns", false],
+  ["Send email campaigns & requirements", false],
   ["Private employer contacts CRM", false],
-  ["CSV bulk import", false],
-  ["CHRMNEXUS job applications", false],
+  ["CSV / XLSX bulk import", false],
   ["Campaign delivery & open tracking", false],
 ];
 
 const STANDARD: [string, boolean][] = [
   ["Access platform contact database (employers & candidates)", true],
-  ["Browse CHRM NEXUS job requirements", true],
   ["Create and share candidate hotlists", true],
-  ["Full campaign analytics dashboard", true],
-  ["Unlimited email campaigns", true],
-  ["Private employer contacts CRM", true],
-  ["CSV bulk import", true],
-  ["CHRMNEXUS job applications (add-on)", true],
+  ["CHRM NEXUS job board (cloudsourcehrm.com)", true],
+  ["Support ticket system", true],
+  ["Full analytics dashboard", true],
+  ["Send unlimited email campaigns & requirements", true],
+  ["Private employer contacts CRM (My Contacts)", true],
+  ["CSV / XLSX bulk import", true],
   ["Campaign delivery & open tracking", true],
 ];
 
@@ -125,27 +125,27 @@ export default function PricingPage() {
             {[
               {
                 q: "Who is CloudSourceHRM for?",
-                a: "CloudSourceHRM is built for everyone involved in the staffing lifecycle — job seekers, independent recruiters, staffing companies, and vendors. Whether you're placing candidates or sourcing requirements, the platform has a workflow built for you.",
+                a: "CloudSourceHRM is built for everyone involved in the staffing lifecycle — job seekers, independent recruiters, staffing companies, and vendors. Whether you're placing candidates, sending requirements to your network, or managing a bench of available talent, the platform has a workflow designed for you.",
               },
               {
-                q: "What workflows does it replace?",
-                a: "CloudSourceHRM centralises job email management, recruiter rate calculations, document handling, and vendor coordination into one platform — eliminating the need for scattered spreadsheets, manual Word editing, and tangled email threads.",
+                q: "What can I do on CloudSourceHRM (.us)?",
+                a: "The member portal at cloudsourcehrm.us is your outreach and contact management hub. It lets you search a shared database of employers and candidates, run targeted email campaigns for open requirements, build and send candidate hotlists, manage your private employer contacts, and track every email sent — all from one dashboard.",
+              },
+              {
+                q: "How do the three CloudSourceHRM platforms relate to each other?",
+                a: "CloudSourceHRM runs three companion platforms built for the staffing industry. This portal (cloudsourcehrm.us) handles contact management, campaign outreach, and hotlists. The CHRM NEXUS board (cloudsourcehrm.com) is a live job requirements marketplace where staffing firms post and browse open positions. The tools platform (cloudsourcehrm.net) provides a W2 and salary-equivalent rate calculator, staffing agreement generators, and other recruiter utilities. Each platform is independent but designed to complement each other.",
               },
               {
                 q: "Can I cancel my Standard subscription any time?",
                 a: "Yes. Cancel any time from your account settings. Your Standard features remain active until the end of the billing period. No penalties, no lock-ins.",
               },
               {
-                q: "What is the CHRMNEXUS Jobs add-on?",
-                a: "All members can browse live job requirements on the CHRM NEXUS board for free. The paid add-on unlocks the ability to submit applications directly from your CloudSourceHRM member portal without leaving the platform.",
-              },
-              {
                 q: "Is my private contacts list shared with anyone?",
-                a: "Never. Your private employer contacts (My Contacts) are visible only to you. They are completely separate from the shared platform database and will never be used or distributed.",
+                a: "Never. Your private employer contacts (My Contacts) are visible only to you. They are completely separate from the shared platform database and will never be shared, sold, or used for any purpose other than your own outreach.",
               },
               {
                 q: "How is CloudSourceHRM different from a generic CRM?",
-                a: "CloudSourceHRM was designed from the ground up for staffing companies — not adapted from general-purpose CRM software. Every feature maps to a real recruiter workflow, from rate calculations to candidate hotlists to targeted campaign outreach.",
+                a: "CloudSourceHRM was designed from the ground up for staffing companies — not adapted from general-purpose CRM software. Every feature maps to a real recruiter workflow: a shared contact database pre-populated with industry contacts, one-click campaign outreach to employers, candidate hotlist sharing, and email tracking built specifically for staffing operations.",
               },
             ].map((faq) => (
               <div key={faq.q} className="bg-slate-50 rounded-xl p-6 border border-slate-100">
