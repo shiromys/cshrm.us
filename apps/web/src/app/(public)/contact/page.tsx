@@ -55,7 +55,7 @@ export default function ContactPage() {
             </div>
             <h3 className="font-semibold text-slate-900 mb-1">Our Office</h3>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Shiro Technologies LLC<br />
+              SHIRO Technologies LLC<br />
               5080 Spectrum Drive, Suite 575E<br />
               Addison, Texas 75001, USA
             </p>

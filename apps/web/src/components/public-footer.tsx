@@ -19,7 +19,7 @@ export function PublicFooter() {
             </p>
             {/* Company address */}
             <div className="text-xs text-slate-500 leading-relaxed mb-5">
-              <p className="font-semibold text-slate-400 mb-1">Shiro Technologies LLC</p>
+              <p className="font-semibold text-slate-400 mb-1">SHIRO Technologies LLC</p>
               <p>5080 Spectrum Drive, Suite 575E</p>
               <p>Addison, Texas 75001, USA</p>
             </div>
@@ -86,7 +86,7 @@ export function PublicFooter() {
         </div>
 
         <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} Shiro Technologies LLC. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} SHIRO Technologies LLC. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-white transition-colors">Terms of Use</Link>
