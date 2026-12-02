@@ -10,6 +10,9 @@ function isAdmin(session: Awaited<ReturnType<typeof auth.api.getSession>>) {
   return (session?.user as unknown as Record<string, string>)?.role === "admin";
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(s: string) { return UUID_RE.test(s); }
+
 // ── POST /api/v1/support/tickets/[id]/reply ───────────────────────────────────
 export async function POST(
   request: NextRequest,
@@ -21,6 +24,8 @@ export async function POST(
   }
 
   const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
   const body   = await request.json();
   const { message, markAs } = body as { message?: string; markAs?: string };
 

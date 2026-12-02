@@ -17,7 +17,7 @@ export default function PrivacyPage() {
           </p>
           <p className="mt-2">
             Our registered address is on file with the state of our incorporation. For privacy-related inquiries,
-            contact us at <a href="mailto:privacy@shirotechnologies.com" className="text-pub-600 hover:underline">privacy@shirotechnologies.com</a>.
+            contact us at <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a>.
           </p>
         </section>
 
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
             We use industry-standard security practices including TLS encryption in transit, encrypted
             database connections, HMAC-signed tracking tokens, and role-based access controls.
             No system is 100% secure; if you become aware of any security issue, please contact us immediately at{" "}
-            <a href="mailto:security@shirotechnologies.com" className="text-pub-600 hover:underline">security@shirotechnologies.com</a>.
+            <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a>.
           </p>
         </section>
 
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
           </ul>
           <p className="mt-3">
             To exercise any of these rights, email us at{" "}
-            <a href="mailto:privacy@shirotechnologies.com" className="text-pub-600 hover:underline">privacy@shirotechnologies.com</a>.
+            <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a>.
             We will respond within 30 days.
           </p>
         </section>
@@ -133,8 +133,9 @@ export default function PrivacyPage() {
           </p>
           <address className="not-italic mt-2 space-y-1 text-slate-600">
             <p><strong>SHIRO Technologies LLC</strong></p>
-            <p>Email: <a href="mailto:privacy@shirotechnologies.com" className="text-pub-600 hover:underline">privacy@shirotechnologies.com</a></p>
-            <p>Website: <a href="https://shirotechnologies.com" className="text-pub-600 hover:underline" target="_blank">shirotechnologies.com</a></p>
+            <p>5080 Spectrum Drive, Suite 575E, Addison, Texas 75001, USA</p>
+            <p>Email: <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a></p>
+            <p>Website: <a href="https://cloudsourcehrm.us" className="text-pub-600 hover:underline" target="_blank">cloudsourcehrm.us</a></p>
           </address>
         </section>
 

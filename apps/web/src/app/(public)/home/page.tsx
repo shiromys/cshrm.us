@@ -25,7 +25,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-xl text-slate-500 max-w-2xl mx-auto mb-10 leading-relaxed">
-            CloudSourceHRM is a state-of-the-art staffing and recruitment platform built specifically for staffing companies. Stop juggling job emails, rate calculations, Word agreements, and vendor threads — and start running your entire operation from a single, unified workspace.
+            CloudSourceHRM is a state-of-the-art staffing and recruitment platform built specifically for staffing companies. Stop juggling job emails, vendor threads, and scattered contact lists — and start running your entire outreach operation from a single, unified workspace.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

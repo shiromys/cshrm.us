@@ -8,6 +8,9 @@ function isAdmin(session: Awaited<ReturnType<typeof auth.api.getSession>>) {
   return (session?.user as unknown as Record<string, string>)?.role === "admin";
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(s: string) { return UUID_RE.test(s); }
+
 // ── GET /api/v1/support/tickets/[id] ─────────────────────────────────────────
 export async function GET(
   _req: NextRequest,
@@ -19,6 +22,8 @@ export async function GET(
   }
 
   const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
   const ticket = await db.query.supportTickets.findFirst({
     where: eq(supportTickets.id, id),
     with: {
@@ -42,6 +47,8 @@ export async function PATCH(
   }
 
   const { id }  = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
   const body    = await request.json();
   const allowed = ["status", "priority", "assignedTo", "internalNote"] as const;
   const update: Record<string, unknown> = { updatedAt: new Date() };

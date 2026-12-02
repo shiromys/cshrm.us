@@ -4,7 +4,7 @@ export default function RefundPage() {
   return (
     <div className="max-w-3xl mx-auto px-6 py-20">
       <h1 className="text-3xl font-bold text-slate-900 mb-2">Refund Policy</h1>
-      <p className="text-sm text-slate-500 mb-10">Last updated: May 12, 2025</p>
+      <p className="text-sm text-slate-500 mb-10">Last updated: December 2, 2026</p>
 
       <div className="space-y-8 text-slate-700 leading-relaxed">
 
@@ -37,7 +37,7 @@ export default function RefundPage() {
             your initial payment. To request a refund under this guarantee:
           </p>
           <ul className="list-disc pl-6 mt-2 space-y-1">
-            <li>Email us at <a href="mailto:billing@shirotechnologies.com" className="text-pub-600 hover:underline">billing@shirotechnologies.com</a> within 7 days of your first charge.</li>
+            <li>Email us at <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a> within 7 days of your first charge.</li>
             <li>Include the email address associated with your account and the reason for your request.</li>
             <li>We will process the refund within 5–10 business days to your original payment method.</li>
           </ul>
@@ -58,21 +58,12 @@ export default function RefundPage() {
           </p>
           <p className="mt-2">
             To report an outage or request a credit, contact{" "}
-            <a href="mailto:support@shirotechnologies.com" className="text-pub-600 hover:underline">support@shirotechnologies.com</a>.
+            <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a>.
           </p>
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-slate-900 mb-3">4. Add-On Purchases (CHRMNEXUS)</h2>
-          <p>
-            Add-on subscriptions (such as the CHRMNEXUS Job Board access) are subject to the same
-            cancellation and refund terms as the base Standard plan. The 7-day money-back guarantee
-            applies to the first add-on payment if purchased separately from the base plan.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-semibold text-slate-900 mb-3">5. Exceptions — No Refunds</h2>
+          <h2 className="text-xl font-semibold text-slate-900 mb-3">4. Exceptions — No Refunds</h2>
           <p>Refunds will not be issued in the following circumstances:</p>
           <ul className="list-disc pl-6 mt-2 space-y-1">
             <li>Subscription renewals after the initial payment (unless covered by the 7-day guarantee).</li>
@@ -83,7 +74,7 @@ export default function RefundPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-slate-900 mb-3">6. How Refunds Are Processed</h2>
+          <h2 className="text-xl font-semibold text-slate-900 mb-3">5. How Refunds Are Processed</h2>
           <p>
             Approved refunds are processed via Stripe to the original payment method used at purchase.
             Processing time is typically 5–10 business days, depending on your card issuer. We will
@@ -92,14 +83,14 @@ export default function RefundPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-slate-900 mb-3">7. Contact Us</h2>
+          <h2 className="text-xl font-semibold text-slate-900 mb-3">6. Contact Us</h2>
           <p>
             For all billing and refund inquiries:
           </p>
           <address className="not-italic mt-2 space-y-1 text-slate-600">
-            <p><strong>SHIRO Technologies LLC — Billing</strong></p>
-            <p>Email: <a href="mailto:billing@shirotechnologies.com" className="text-pub-600 hover:underline">billing@shirotechnologies.com</a></p>
-            <p>General support: <a href="mailto:support@shirotechnologies.com" className="text-pub-600 hover:underline">support@shirotechnologies.com</a></p>
+            <p><strong>SHIRO Technologies LLC</strong></p>
+            <p>5080 Spectrum Drive, Suite 575E, Addison, Texas 75001, USA</p>
+            <p>Email: <a href="mailto:info@cloudsourcehrm.us" className="text-pub-600 hover:underline">info@cloudsourcehrm.us</a></p>
           </address>
         </section>
 

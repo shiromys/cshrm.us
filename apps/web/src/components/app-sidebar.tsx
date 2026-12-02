@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, Building2, Mail, List, Briefcase,
-  Settings, ShieldCheck, LogOut, CreditCard, Activity, MessageSquare,
+  Settings, ShieldCheck, LogOut, CreditCard, Activity, MessageSquare, LifeBuoy,
 } from "lucide-react";
 import { CsHrmLogo } from "@/components/cshrm-logo";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ const HOTLIST_NAV: NavItem[] = [
 
 const BOTTOM_NAV: NavItem[] = [
   { href: "https://www.cloudsourcehrm.com/", icon: Briefcase, label: "CHRMNEXUS Jobs", external: true },
+  { href: "/my-tickets",        icon: LifeBuoy,        label: "Support" },
   { href: "/settings",          icon: Settings,        label: "Settings" },
 ];
 
