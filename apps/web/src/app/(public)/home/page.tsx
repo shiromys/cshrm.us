@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   Mail, List, Users, Building2, Zap, ArrowRight,
-  CheckCircle2, BarChart3, FileText, Calculator, Globe, Shield
+  CheckCircle2, BarChart3, Globe, Shield
 } from "lucide-react";
 
 export default function HomePage() {
@@ -52,7 +52,7 @@ export default function HomePage() {
               <div className="w-3 h-3 rounded-full bg-red-400" />
               <div className="w-3 h-3 rounded-full bg-yellow-400" />
               <div className="w-3 h-3 rounded-full bg-green-400" />
-              <div className="ml-4 bg-slate-700 rounded px-24 py-1 text-xs text-slate-400">cshrmus.us/dashboard</div>
+              <div className="ml-4 bg-slate-700 rounded px-24 py-1 text-xs text-slate-400">cloudsourcehrm.us/dashboard</div>
             </div>
             <div className="bg-gradient-to-br from-slate-50 to-pub-50 p-8 grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
@@ -77,9 +77,9 @@ export default function HomePage() {
           <p className="text-xs text-center text-slate-400 uppercase tracking-widest font-semibold mb-8">Built for every role in the staffing lifecycle</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             {[
-              { icon: Users, label: "Job Seekers", desc: "Browse opportunities and connect with recruiters directly through the CHRM NEXUS ecosystem." },
+              { icon: Users, label: "Job Seekers", desc: "Get discovered by recruiters and receive targeted outreach through the CloudSourceHRM platform." },
               { icon: Building2, label: "Recruiters", desc: "Manage contacts, run targeted email campaigns, and build polished candidate hotlists." },
-              { icon: Zap, label: "Staffing Companies", desc: "Centralise vendor coordination, rate management, and team outreach in one platform." },
+              { icon: Zap, label: "Staffing Companies", desc: "Centralise vendor coordination, supplier management, and team outreach in one platform." },
               { icon: Globe, label: "Vendors", desc: "Stay connected with staffing firms and respond to requirements faster than ever before." },
             ].map((r) => {
               const Icon = r.icon;
@@ -107,7 +107,7 @@ export default function HomePage() {
                 Staffing is complex.<br />Your tools shouldn't be.
               </h2>
               <p className="text-slate-500 mb-8 leading-relaxed">
-                Recruiters today spend hours juggling hundreds of job emails, performing manual rate calculations in spreadsheets, editing Word agreements one by one, and coordinating with vendors across scattered email threads. It's slow, error-prone, and exhausting.
+                Recruiters today spend hours juggling hundreds of job emails, managing scattered contact lists, and coordinating with vendors across disconnected email threads. It's slow, error-prone, and exhausting.
               </p>
               <p className="text-slate-500 leading-relaxed">
                 CloudSourceHRM was designed from the ground up for staffing companies — not adapted from a generic CRM. Every feature addresses a real workflow pain that recruiters face every single day.
@@ -116,8 +116,8 @@ export default function HomePage() {
             <div className="space-y-4">
               {[
                 { before: "Hundreds of job emails, manually sorted", after: "Centralised contact database with smart targeting" },
-                { before: "Rate calculations done in spreadsheets", after: "Built-in rate logic, no more manual errors" },
-                { before: "Word agreements edited one by one", after: "Streamlined document workflows" },
+                { before: "Contact lists scattered across spreadsheets", after: "One unified platform database, always up to date" },
+                { before: "Hotlists built manually in Word or Excel", after: "Polished candidate hotlists built in minutes" },
                 { before: "Vendor coordination through email threads", after: "Unified vendor and supplier communication" },
               ].map((row) => (
                 <div key={row.before} className="grid grid-cols-2 gap-3">
@@ -171,18 +171,6 @@ export default function HomePage() {
                 title: "Private Employer CRM",
                 desc: "Maintain your own private employer contact list alongside the platform database. Import from CSV, organise by status, and keep it completely private.",
               },
-              {
-                icon: Calculator,
-                color: "bg-violet-50 text-violet-600",
-                title: "Rate & Workflow Automation",
-                desc: "Replace manual spreadsheet rate calculations with built-in logic. Reduce errors and speed up placements.",
-              },
-              {
-                icon: FileText,
-                color: "bg-rose-50 text-rose-600",
-                title: "Document Management",
-                desc: "Stop editing Word agreements one by one. Manage agreements and vendor documents from a central, organised workspace.",
-              },
             ].map((f) => {
               const Icon = f.icon;
               return (
@@ -211,7 +199,7 @@ export default function HomePage() {
               <span className="text-pub-400">CHRM NEXUS Platform</span>
             </h2>
             <p className="text-slate-400 leading-relaxed mb-6">
-              Your member portal connects directly to CHRM NEXUS — the global hub for recruitment market intelligence — giving you access to thousands of live job requirements and enabling you to apply directly from within your workspace.
+              Your member portal connects directly to CHRM NEXUS — the global hub for recruitment market intelligence — giving you access to thousands of live job requirements from across the recruitment market.
             </p>
             <div className="flex gap-4">
               <a href="https://www.cloudsourcehrm.com" target="_blank" className="flex items-center gap-2 border border-slate-700 text-slate-300 font-medium px-5 py-2.5 rounded-xl hover:bg-slate-800 transition-colors text-sm">
