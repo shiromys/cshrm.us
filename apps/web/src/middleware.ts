@@ -3,7 +3,7 @@ import { betterFetch } from "@better-fetch/fetch";
 import type { Session } from "@cloudsourcehrm/db/schema";
 
 // Protected routes that require authentication
-const protectedPaths = ["/dashboard", "/contacts", "/employer-contacts", "/campaigns", "/hotlists", "/jobs", "/settings", "/admin"];
+const protectedPaths = ["/dashboard", "/contacts", "/employer-contacts", "/campaigns", "/hotlists", "/jobs", "/settings", "/admin", "/my-tickets"];
 
 // Admin-only routes
 const adminPaths = ["/admin"];
