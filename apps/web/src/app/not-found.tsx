@@ -49,7 +49,7 @@ export default function NotFound() {
       {/* Footer note */}
       <p className="mt-16 text-xs text-slate-400">
         Need help?{" "}
-        <a href="mailto:support@shirotechnologies.com" className="text-pub-500 hover:underline">
+        <a href="mailto:info@cloudsourcehrm.us" className="text-pub-500 hover:underline">
           Contact support
         </a>
       </p>
