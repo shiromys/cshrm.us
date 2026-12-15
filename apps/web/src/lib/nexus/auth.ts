@@ -1,0 +1,188 @@
+/**
+ * Application Nexus: request guard for every /support/v1 route.
+ *
+ *  - Bearer key check (constant time). Two key slots per scope so a key can be
+ *    rotated without downtime: set the new one in *_NEXT, switch the Nexus over,
+ *    then move it into the main slot.
+ *  - Optional IP allowlist (NEXUS_ALLOWED_IPS).
+ *  - Audit log of every call, with the X-Nexus-Agent value.
+ *  - Idempotency-Key on POST and PATCH, so a retried reply is never sent twice.
+ */
+import { createHash, timingSafeEqual } from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { eq, lt } from "drizzle-orm";
+import { db, nexusAuditLog, nexusIdempotency } from "@/lib/db";
+import { nexusError } from "./http";
+
+export type Scope = "support" | "billing:read" | "activity:read";
+
+const FULL_SCOPES: Scope[] = ["support", "billing:read", "activity:read"];
+const READ_SCOPES: Scope[] = ["billing:read", "activity:read"];
+
+function digest(s: string) {
+  return createHash("sha256").update(s).digest();
+}
+
+function matches(given: string, expected: string | undefined): boolean {
+  if (!expected) return false;
+  return timingSafeEqual(digest(given), digest(expected));
+}
+
+/**
+ * NEXUS_SUPPORT_KEY      one key holding all three scopes (acceptable per spec)
+ * NEXUS_READ_KEY         optional separate key limited to billing:read + activity:read (better)
+ * *_NEXT                 second slot used while rotating
+ */
+function keysConfigured(): boolean {
+  return Boolean(
+    process.env.NEXUS_SUPPORT_KEY || process.env.NEXUS_SUPPORT_KEY_NEXT ||
+    process.env.NEXUS_READ_KEY || process.env.NEXUS_READ_KEY_NEXT,
+  );
+}
+
+function resolveKey(given: string): { kind: "full" | "read"; scopes: Scope[] } | null {
+  if (matches(given, process.env.NEXUS_SUPPORT_KEY) || matches(given, process.env.NEXUS_SUPPORT_KEY_NEXT)) {
+    return { kind: "full", scopes: FULL_SCOPES };
+  }
+  if (matches(given, process.env.NEXUS_READ_KEY) || matches(given, process.env.NEXUS_READ_KEY_NEXT)) {
+    return { kind: "read", scopes: READ_SCOPES };
+  }
+  return null;
+}
+
+function clientIp(request: NextRequest): string | null {
+  return request.headers.get("x-forwarded-for")?.split(",")[0].trim()
+      ?? request.headers.get("x-real-ip")
+      ?? null;
+}
+
+/** Path plus query parameter NAMES only. Values can hold personal data (e.g. ?email=). */
+function auditPath(request: NextRequest): string {
+  const names = [...new Set([...request.nextUrl.searchParams.keys()])];
+  return request.nextUrl.pathname + (names.length ? `?${names.join("&")}` : "");
+}
+
+async function audit(entry: {
+  agent: string | null; method: string; path: string; status: number;
+  scope: string | null; ip: string | null;
+}) {
+  try {
+    await db.insert(nexusAuditLog).values({
+      agent: entry.agent?.slice(0, 128) ?? null,
+      method: entry.method,
+      path: entry.path,
+      status: entry.status,
+      scope: entry.scope,
+      ip: entry.ip?.slice(0, 45) ?? null,
+    });
+  } catch (e) {
+    // Never let logging break a support request.
+    console.error("[nexus] audit log failed:", e);
+  }
+}
+
+export interface NexusCall<P> {
+  request: NextRequest;
+  params: P;
+  agent: string | null;
+}
+
+/**
+ * Wrap a route handler. `scope` is the permission the route needs.
+ * Usage:  export const GET = nexusRoute<{ id: string }>("support", async ({ params }) => ...)
+ */
+export function nexusRoute<P extends Record<string, string> = Record<string, never>>(
+  scope: Scope,
+  handler: (call: NexusCall<P>) => Promise<NextResponse>,
+) {
+  return async (request: NextRequest, ctx: { params: Promise<P> }): Promise<NextResponse> => {
+    const method = request.method;
+    const path = auditPath(request);
+    const ip = clientIp(request);
+    const agent = request.headers.get("x-nexus-agent");
+
+    const finish = (res: NextResponse, keyKind: string | null) => {
+      void audit({ agent, method, path, status: res.status, scope: keyKind, ip });
+      return res;
+    };
+
+    // 1. Is the integration switched on?
+    if (!keysConfigured()) {
+      return finish(nexusError(503, "not_configured", "The Nexus Support API is not enabled on this app yet."), null);
+    }
+
+    // 2. IP allowlist (optional)
+    const allowed = process.env.NEXUS_ALLOWED_IPS?.split(",").map((s) => s.trim()).filter(Boolean);
+    if (allowed?.length && (!ip || !allowed.includes(ip))) {
+      return finish(nexusError(403, "ip_not_allowed", "This address is not allowed to use the Support API."), null);
+    }
+
+    // 3. Bearer key
+    const header = request.headers.get("authorization") ?? "";
+    const given = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim();
+    const key = given ? resolveKey(given) : null;
+    if (!key) {
+      return finish(nexusError(401, "unauthorized", "The API key is missing or not valid."), null);
+    }
+    if (!key.scopes.includes(scope)) {
+      return finish(nexusError(403, "forbidden", `This key does not have the ${scope} permission.`), key.kind);
+    }
+
+    // 4. Run the handler (with idempotency for writes)
+    let params = {} as P;
+    try {
+      params = await ctx.params;
+    } catch { /* routes without segments */ }
+
+    const idemHeader = request.headers.get("idempotency-key")?.trim();
+    const isWrite = method === "POST" || method === "PATCH";
+
+    if (!(isWrite && idemHeader)) {
+      try {
+        return finish(await handler({ request, params, agent }), key.kind);
+      } catch (e) {
+        console.error("[nexus] handler error:", e);
+        return finish(nexusError(500, "server_error", "CloudSourceHRM hit an unexpected problem. Please try again."), key.kind);
+      }
+    }
+
+    const idemKey = `${method}:${request.nextUrl.pathname}:${idemHeader.slice(0, 200)}`;
+    const claimed = await db.insert(nexusIdempotency).values({ key: idemKey })
+      .onConflictDoNothing().returning({ key: nexusIdempotency.key });
+
+    if (claimed.length === 0) {
+      const [prev] = await db.select().from(nexusIdempotency).where(eq(nexusIdempotency.key, idemKey));
+      if (prev?.status != null) {
+        return finish(NextResponse.json(prev.body ?? {}, { status: prev.status }), key.kind);
+      }
+      return finish(nexusError(409, "request_in_progress", "The same request is still being processed."), key.kind);
+    }
+
+    // Tidy up old keys now and then (kept 48 hours).
+    if (Math.random() < 0.05) {
+      void db.delete(nexusIdempotency)
+        .where(lt(nexusIdempotency.createdAt, new Date(Date.now() - 48 * 3600 * 1000)))
+        .catch((e) => console.error("[nexus] idempotency cleanup failed:", e));
+    }
+
+    let res: NextResponse;
+    try {
+      res = await handler({ request, params, agent });
+    } catch (e) {
+      console.error("[nexus] handler error:", e);
+      await db.delete(nexusIdempotency).where(eq(nexusIdempotency.key, idemKey));
+      return finish(nexusError(500, "server_error", "CloudSourceHRM hit an unexpected problem. Please try again."), key.kind);
+    }
+
+    if (res.status >= 500) {
+      // Failed: let the retry run again.
+      await db.delete(nexusIdempotency).where(eq(nexusIdempotency.key, idemKey));
+    } else {
+      const body = await res.clone().json().catch(() => null);
+      await db.update(nexusIdempotency)
+        .set({ status: res.status, body })
+        .where(eq(nexusIdempotency.key, idemKey));
+    }
+    return finish(res, key.kind);
+  };
+}

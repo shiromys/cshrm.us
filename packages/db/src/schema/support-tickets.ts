@@ -26,6 +26,8 @@ export const supportTickets = pgTable("support_tickets", {
   resolvedAt:     timestamp("resolved_at",   { withTimezone: true }),
   resolvedBy:     text("resolved_by").references(() => users.id, { onDelete: "set null" }),
   internalNote:   text("internal_note"),
+  // Application Nexus: the support person's ID in the Nexus. Not a users.id, so no foreign key.
+  nexusAssignee:  text("nexus_assignee"),
   createdAt:      timestamp("created_at",    { withTimezone: true }).notNull().defaultNow(),
   updatedAt:      timestamp("updated_at",    { withTimezone: true }).notNull().defaultNow(),
 });

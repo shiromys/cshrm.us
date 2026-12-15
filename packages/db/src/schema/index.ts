@@ -8,3 +8,4 @@ export * from "./csv-batches";
 export * from "./platform-settings";
 export * from "./support-tickets";
 export * from "./activity-logs";
+export * from "./nexus";
