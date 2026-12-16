@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq, lt } from "drizzle-orm";
 import { db, nexusAuditLog, nexusIdempotency } from "@/lib/db";
 import { nexusError } from "./http";
+import { findActiveKeyId, hasActiveKey, touchKey } from "./keys";
 
 export type Scope = "support" | "billing:read" | "activity:read";
 
@@ -29,23 +30,34 @@ function matches(given: string, expected: string | undefined): boolean {
 }
 
 /**
- * NEXUS_SUPPORT_KEY      one key holding all three scopes (acceptable per spec)
- * NEXUS_READ_KEY         optional separate key limited to billing:read + activity:read (better)
- * *_NEXT                 second slot used while rotating
+ * Keys can come from two places:
+ *  1. Admin > Nexus Integration (stored hashed in the database; full access).
+ *  2. Server variables, optional and kept for advanced use:
+ *       NEXUS_SUPPORT_KEY  full access        NEXUS_READ_KEY  billing and activity read only
+ *       *_NEXT             second slot used while rotating
  */
-function keysConfigured(): boolean {
+function envKeysConfigured(): boolean {
   return Boolean(
     process.env.NEXUS_SUPPORT_KEY || process.env.NEXUS_SUPPORT_KEY_NEXT ||
     process.env.NEXUS_READ_KEY || process.env.NEXUS_READ_KEY_NEXT,
   );
 }
 
-function resolveKey(given: string): { kind: "full" | "read"; scopes: Scope[] } | null {
+async function keysConfigured(): Promise<boolean> {
+  return envKeysConfigured() || (await hasActiveKey());
+}
+
+async function resolveKey(given: string): Promise<{ kind: "full" | "read"; scopes: Scope[] } | null> {
   if (matches(given, process.env.NEXUS_SUPPORT_KEY) || matches(given, process.env.NEXUS_SUPPORT_KEY_NEXT)) {
     return { kind: "full", scopes: FULL_SCOPES };
   }
   if (matches(given, process.env.NEXUS_READ_KEY) || matches(given, process.env.NEXUS_READ_KEY_NEXT)) {
     return { kind: "read", scopes: READ_SCOPES };
+  }
+  const id = await findActiveKeyId(given);
+  if (id) {
+    void touchKey(id).catch((e) => console.error("[nexus] key touch failed:", e));
+    return { kind: "full", scopes: FULL_SCOPES };
   }
   return null;
 }
@@ -107,8 +119,8 @@ export function nexusRoute<P extends Record<string, string> = Record<string, nev
     };
 
     // 1. Is the integration switched on?
-    if (!keysConfigured()) {
-      return finish(nexusError(503, "not_configured", "The Nexus Support API is not enabled on this app yet."), null);
+    if (!(await keysConfigured())) {
+      return finish(nexusError(503, "not_configured", "The Nexus Support API is not enabled on this app yet. Generate a key in Admin > Nexus Integration."), null);
     }
 
     // 2. IP allowlist (optional)
@@ -120,7 +132,7 @@ export function nexusRoute<P extends Record<string, string> = Record<string, nev
     // 3. Bearer key
     const header = request.headers.get("authorization") ?? "";
     const given = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim();
-    const key = given ? resolveKey(given) : null;
+    const key = given ? await resolveKey(given) : null;
     if (!key) {
       return finish(nexusError(401, "unauthorized", "The API key is missing or not valid."), null);
     }

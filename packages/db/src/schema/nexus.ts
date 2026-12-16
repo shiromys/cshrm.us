@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, varchar, integer, jsonb, timestamp, index,
+  pgTable, uuid, text, varchar, integer, jsonb, timestamp, index, uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { supportTickets } from "./support-tickets";
 
@@ -40,5 +40,17 @@ export const nexusTicketNotes = pgTable("nexus_ticket_notes", {
   body:      text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("nexus_ticket_notes_ticket_idx").on(t.ticketId)]);
+
+// API key generated from Admin > Nexus Integration. Only a SHA-256 hash is stored, so the
+// key itself can be shown once and never read back. One active key (revokedAt null) at a time.
+export const nexusApiKeys = pgTable("nexus_api_keys", {
+  id:         uuid("id").primaryKey().defaultRandom(),
+  keyHash:    varchar("key_hash", { length: 64 }).notNull(),
+  keyHint:    varchar("key_hint", { length: 32 }).notNull(),   // e.g. "nxs_a1b2...9f8e", safe to show
+  createdBy:  varchar("created_by", { length: 255 }),
+  createdAt:  timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt:  timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("nexus_api_keys_hash_idx").on(t.keyHash)]);
 
 export type NexusTicketNote = typeof nexusTicketNotes.$inferSelect;

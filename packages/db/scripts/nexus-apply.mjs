@@ -1,4 +1,4 @@
-// Applies ONLY the Application Nexus database changes (3 new tables + 1 new column).
+// Applies ONLY the Application Nexus database changes (4 new tables + 1 new column).
 // Safe to run more than once. Touches nothing else. Run from packages/db with DATABASE_URL set.
 import postgres from "postgres";
 
@@ -48,6 +48,17 @@ const statements = [
    EXCEPTION WHEN duplicate_object THEN NULL;
    END $$`,
   `CREATE INDEX IF NOT EXISTS "nexus_ticket_notes_ticket_idx" ON "nexus_ticket_notes" USING btree ("ticket_id")`,
+
+  `CREATE TABLE IF NOT EXISTS "nexus_api_keys" (
+     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+     "key_hash" varchar(64) NOT NULL,
+     "key_hint" varchar(32) NOT NULL,
+     "created_by" varchar(255),
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+     "last_used_at" timestamp with time zone,
+     "revoked_at" timestamp with time zone
+   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "nexus_api_keys_hash_idx" ON "nexus_api_keys" USING btree ("key_hash")`,
 ];
 
 try {

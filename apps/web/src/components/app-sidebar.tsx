@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, Building2, Mail, List, Briefcase,
-  Settings, ShieldCheck, LogOut, CreditCard, Activity, MessageSquare, LifeBuoy,
+  Settings, ShieldCheck, LogOut, CreditCard, Activity, MessageSquare, LifeBuoy, Plug,
 } from "lucide-react";
 import { CsHrmLogo } from "@/components/cshrm-logo";
 import { cn } from "@/lib/utils";
@@ -124,6 +124,7 @@ export function AppSidebar() {
               { href: "/admin/billing",    icon: CreditCard,     label: "Billing"      },
               { href: "/admin/monitoring", icon: Activity,       label: "Monitoring"   },
               { href: "/admin/support",    icon: MessageSquare,  label: "Support"      },
+              { href: "/admin/nexus",      icon: Plug,           label: "Nexus"        },
             ].map(({ href, icon: Icon, label }) => (
               <Link
                 key={href}
