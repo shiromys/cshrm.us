@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nexusTicketCreated } from "@/lib/nexus/webhooks";
 import { auth } from "@/lib/auth";
 import { db, supportTickets, ticketReplies, users } from "@/lib/db";
 import { desc, eq, or, ilike, and } from "drizzle-orm";
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
     subject:        subject.trim(),
     body:           message.trim(),
   }).returning();
+  void nexusTicketCreated(ticket.id);
 
   // Log against the authenticated user if logged in
   if (userId) {

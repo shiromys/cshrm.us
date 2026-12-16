@@ -14,6 +14,7 @@
  *  4. Postmark POSTs parsed payload to this endpoint
  *  5. We extract ticket ID from subject, save reply to DB
  */
+import { nexusMessageCreated, nexusTicketUpdated } from "@/lib/nexus/webhooks";
 import { NextRequest, NextResponse } from "next/server";
 import { db, supportTickets, ticketReplies } from "@/lib/db";
 import { eq, sql } from "drizzle-orm";
@@ -109,13 +110,15 @@ export async function POST(request: NextRequest) {
   const senderName  = FromFull?.Name  || payload.From;
   const senderEmail = FromFull?.Email || payload.From;
 
-  await db.insert(ticketReplies).values({
+  const [newReply] = await db.insert(ticketReplies).values({
     ticketId:   ticket.id,
     authorId:   null,
     authorName: senderName || senderEmail,
     isStaff:    false,
     body:       rawBody.slice(0, 5000),
-  });
+  }).returning({ id: ticketReplies.id });
+  void nexusMessageCreated(ticket.id, newReply.id);
+  if (ticket.status === "resolved" || ticket.status === "closed") void nexusTicketUpdated(ticket.id);
 
   // 5. Reopen resolved/closed tickets
   if (ticket.status === "resolved" || ticket.status === "closed") {

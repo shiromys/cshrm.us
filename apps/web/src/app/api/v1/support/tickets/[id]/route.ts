@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nexusTicketUpdated } from "@/lib/nexus/webhooks";
 import { auth } from "@/lib/auth";
 import { db, supportTickets, ticketReplies } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -68,5 +69,6 @@ export async function PATCH(
     .returning();
 
   if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if ("status" in body || "priority" in body || "assignedTo" in body) void nexusTicketUpdated(id);
   return NextResponse.json(updated);
 }

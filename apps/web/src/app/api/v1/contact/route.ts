@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nexusTicketCreated } from "@/lib/nexus/webhooks";
 import { db, supportTickets } from "@/lib/db";
 import { mailercloud } from "@/lib/email/mailercloud";
 
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
       subject:        subject.trim(),
       body:           message.trim(),
     }).returning();
+    void nexusTicketCreated(ticket.id);
 
     // ── 2. Notify internal support inbox ─────────────────────────────────────
     await mailercloud.sendOne({

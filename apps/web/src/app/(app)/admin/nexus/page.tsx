@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, KeyRound, Link2, Plug, RefreshCw, ShieldOff } from "lucide-react";
+import { Check, Copy, KeyRound, Link2, Plug, RefreshCw, Send, ShieldOff } from "lucide-react";
 
 interface NexusState {
   key: { hint: string; createdAt: string; createdBy: string | null; lastUsedAt: string | null } | null;
   envKeyConfigured: boolean;
+  webhook: {
+    url: string | null; secretSet: boolean; signatureStyle: "hex" | "prefixed"; active: boolean; updatedAt: string | null;
+    stats: { pending: number; failed: number; sentLast24h: number; lastSentAt: string | null };
+    recent: { event: string; status: string; attempts: number; lastStatus: number | null; lastError: string | null; createdAt: string; sentAt: string | null }[];
+  };
   recent: { at: string; agent: string | null; method: string; path: string; status: number }[];
 }
 
@@ -51,6 +56,12 @@ export default function AdminNexusPage() {
   const qc = useQueryClient();
   const [newKey, setNewKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [newSecret, setNewSecret] = useState<string | null>(null);
+  const [urlInput, setUrlInput] = useState("");
+  const [secretInput, setSecretInput] = useState("");
+  const [style, setStyle] = useState<"hex" | "prefixed">("hex");
+  const [loaded, setLoaded] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   // The address the Nexus should call: this site's own address plus /support/v1
   const supportUrl = typeof window !== "undefined" ? `${window.location.origin}/support/v1` : "";
@@ -64,6 +75,60 @@ export default function AdminNexusPage() {
     },
     refetchInterval: 30_000,
   });
+
+  // Fill the webhook fields once, from what is already saved
+  useEffect(() => {
+    if (data && !loaded) {
+      setUrlInput(data.webhook.url ?? "");
+      setStyle(data.webhook.signatureStyle);
+      setLoaded(true);
+    }
+  }, [data, loaded]);
+
+  const hookCall = async (method: string, body?: unknown) => {
+    const res = await fetch("/api/v1/admin/nexus/webhook", {
+      method,
+      headers: body ? { "content-type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error ?? "Something went wrong. Please try again.");
+    return json;
+  };
+
+  const saveHook = useMutation({
+    mutationFn: () => hookCall("PUT", { url: urlInput.trim(), ...(secretInput.trim() ? { secret: secretInput.trim() } : {}), signatureStyle: style }),
+    onSuccess: () => {
+      setSecretInput(""); setNewSecret(null); setError(null); setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+      qc.invalidateQueries({ queryKey: ["admin-nexus"] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  const genSecret = useMutation({
+    mutationFn: () => hookCall("POST"),
+    onSuccess: (r: { secret: string }) => { setNewSecret(r.secret); setError(null); qc.invalidateQueries({ queryKey: ["admin-nexus"] }); },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  const offHook = useMutation({
+    mutationFn: () => hookCall("DELETE"),
+    onSuccess: () => { setNewSecret(null); setUrlInput(""); setError(null); qc.invalidateQueries({ queryKey: ["admin-nexus"] }); },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  function onGenSecret() {
+    if (data?.webhook.secretSet && !window.confirm(
+      "Generate a new webhook secret?\n\nThe old one stops working. Paste the new one into the Nexus, or its webhooks will be rejected.",
+    )) return;
+    genSecret.mutate();
+  }
+
+  function onOffHook() {
+    if (!window.confirm("Switch webhooks off?\n\nThe Nexus will only learn about changes at its regular one-minute check.")) return;
+    offHook.mutate();
+  }
 
   const generate = useMutation({
     mutationFn: async () => {
@@ -97,6 +162,7 @@ export default function AdminNexusPage() {
   }
 
   const hasKey = Boolean(data?.key);
+  const hook = data?.webhook;
   const connected = hasKey && data?.key?.lastUsedAt;
 
   return (
@@ -199,10 +265,111 @@ export default function AdminNexusPage() {
         </CardContent>
       </Card>
 
-      {/* Step 3 */}
+      {/* Step 3: webhook */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Step 3 · Add CloudSourceHRM in the Nexus</CardTitle>
+          <CardTitle className="text-base flex items-center gap-2"><Send className="w-4 h-4" /> Step 3 · Webhook (instant updates)</CardTitle>
+          <CardDescription>
+            With a webhook, CloudSourceHRM tells the Nexus the moment a ticket or reply arrives, instead of waiting for the
+            Nexus&apos;s one-minute check. Messages are signed with a shared secret so the Nexus knows they are genuine.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          {/* secret */}
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Webhook secret {hook?.secretSet && <Badge className="ml-2 bg-green-100 text-green-700">Saved</Badge>}</p>
+            {newSecret && (
+              <div className="rounded-lg border-2 border-green-300 bg-green-50 p-4 space-y-3">
+                <p className="text-sm font-medium text-green-800">
+                  Your new webhook secret. Paste it into the &quot;Webhook secret&quot; field in the Nexus. It is shown only once.
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 rounded-md border bg-white px-3 py-2 text-sm break-all select-all">{newSecret}</code>
+                  <CopyButton value={newSecret} label="Copy secret" />
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={onGenSecret} disabled={genSecret.isPending || isLoading} className="gap-2">
+                <KeyRound className="w-4 h-4" /> {hook?.secretSet ? "Generate a new secret" : "Generate secret"}
+              </Button>
+              <span className="text-xs text-muted-foreground">or paste the one the Nexus gave you:</span>
+              <input
+                type="password" autoComplete="off" value={secretInput} onChange={(e) => setSecretInput(e.target.value)}
+                placeholder="Paste secret from the Nexus"
+                className="h-9 flex-1 min-w-[220px] rounded-md border border-input bg-background px-3 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* address */}
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Nexus webhook address</p>
+            <p className="text-xs text-muted-foreground">
+              The Nexus shows this on the CloudSourceHRM card after you add it (it looks like
+              {" "}<code>https://…/webhooks/cloudsourcehrm</code>). Paste it here.
+            </p>
+            <input
+              type="url" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="https://"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </div>
+
+          <details className="text-sm">
+            <summary className="cursor-pointer text-muted-foreground">Advanced: signature format</summary>
+            <div className="mt-2 space-y-1">
+              <select
+                value={style} onChange={(e) => setStyle(e.target.value as "hex" | "prefixed")}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="hex">Plain: X-Signature: &lt;hex&gt; (default)</option>
+                <option value="prefixed">Prefixed: X-Signature: sha256=&lt;hex&gt;</option>
+              </select>
+              <p className="text-xs text-muted-foreground">Change this only if the Nexus rejects the signature. Both are HMAC-SHA256 of the message body.</p>
+            </div>
+          </details>
+
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => saveHook.mutate()} disabled={saveHook.isPending || !urlInput.trim()} className="gap-2">
+              {saved ? <Check className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+              {saved ? "Saved" : "Save webhook settings"}
+            </Button>
+            {(hook?.url || hook?.secretSet) && (
+              <Button variant="outline" onClick={onOffHook} disabled={offHook.isPending} className="gap-2 text-destructive">
+                <ShieldOff className="w-4 h-4" /> Switch webhooks off
+              </Button>
+            )}
+          </div>
+
+          {hook && (
+            <div className="rounded-md bg-gray-50 border px-3 py-2 text-sm space-y-1">
+              <p>
+                {hook.active
+                  ? <span className="text-green-700 font-medium">Webhooks are on.</span>
+                  : <span className="text-yellow-700 font-medium">Webhooks are off{hook.url && !hook.secretSet ? " (secret missing)" : hook.secretSet && !hook.url ? " (address missing)" : ""}.</span>}
+                {" "}Sent in the last 24 hours: <strong>{hook.stats.sentLast24h}</strong> · waiting to retry: <strong>{hook.stats.pending}</strong> ·
+                gave up: <strong>{hook.stats.failed}</strong> · last sent {when(hook.stats.lastSentAt)}
+              </p>
+              {hook.recent.length > 0 && (
+                <ul className="text-xs text-muted-foreground space-y-0.5 pt-1">
+                  {hook.recent.slice(0, 5).map((e, i) => (
+                    <li key={i}>
+                      <span className="font-mono">{e.event}</span> · {when(e.createdAt)} ·{" "}
+                      {e.status === "sent" ? "delivered" : e.status === "failed" ? "gave up" : `retrying (try ${e.attempts})`}
+                      {e.lastError ? ` · ${e.lastError}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Step 4 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Step 4 · Add CloudSourceHRM in the Nexus</CardTitle>
         </CardHeader>
         <CardContent>
           <ol className="list-decimal pl-5 text-sm space-y-1.5">
@@ -210,8 +377,9 @@ export default function AdminNexusPage() {
             <li>Application name: <strong>CloudSourceHRM</strong>.</li>
             <li>Support API address: paste the address from Step 1.</li>
             <li>API key: paste the key from Step 2.</li>
-            <li>Leave the webhook secret empty. The Nexus will create one.</li>
-            <li>Save, then press <strong>Test connection</strong>. The status at the top of this page turns to Connected.</li>
+            <li>Webhook secret: paste the secret from Step 3.</li>
+            <li>Save. Copy the <strong>webhook address</strong> shown on the new CloudSourceHRM card and paste it into Step 3 above.</li>
+            <li>Press <strong>Test connection</strong> in the Nexus. The status at the top of this page turns to Connected.</li>
           </ol>
         </CardContent>
       </Card>

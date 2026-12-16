@@ -1,4 +1,4 @@
-// Applies ONLY the Application Nexus database changes (4 new tables + 1 new column).
+// Applies ONLY the Application Nexus database changes (6 new tables + 1 new column).
 // Safe to run more than once. Touches nothing else. Run from packages/db with DATABASE_URL set.
 import postgres from "postgres";
 
@@ -59,6 +59,30 @@ const statements = [
      "revoked_at" timestamp with time zone
    )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "nexus_api_keys_hash_idx" ON "nexus_api_keys" USING btree ("key_hash")`,
+
+  `CREATE TABLE IF NOT EXISTS "nexus_webhook_settings" (
+     "id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
+     "url" text,
+     "secret_enc" text,
+     "signature_style" varchar(16) DEFAULT 'hex' NOT NULL,
+     "updated_by" varchar(255),
+     "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+   )`,
+
+  `CREATE TABLE IF NOT EXISTS "nexus_webhook_events" (
+     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+     "event" varchar(40) NOT NULL,
+     "body" jsonb NOT NULL,
+     "status" varchar(12) DEFAULT 'pending' NOT NULL,
+     "attempts" integer DEFAULT 0 NOT NULL,
+     "next_attempt_at" timestamp with time zone DEFAULT now() NOT NULL,
+     "last_status" integer,
+     "last_error" text,
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+     "sent_at" timestamp with time zone
+   )`,
+  `CREATE INDEX IF NOT EXISTS "nexus_webhook_events_due_idx" ON "nexus_webhook_events" USING btree ("status", "next_attempt_at")`,
+  `CREATE INDEX IF NOT EXISTS "nexus_webhook_events_created_idx" ON "nexus_webhook_events" USING btree ("created_at")`,
 ];
 
 try {

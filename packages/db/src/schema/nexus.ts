@@ -53,4 +53,33 @@ export const nexusApiKeys = pgTable("nexus_api_keys", {
   revokedAt:  timestamp("revoked_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("nexus_api_keys_hash_idx").on(t.keyHash)]);
 
+// Where CloudSourceHRM sends webhooks (address and secret come from the Nexus).
+// One row only (id = 1). The secret is stored encrypted, because it has to be read
+// back to sign each message. Webhooks are active only when both url and secret are set.
+export const nexusWebhookSettings = pgTable("nexus_webhook_settings", {
+  id:             integer("id").primaryKey().default(1),
+  url:            text("url"),
+  secretEnc:      text("secret_enc"),
+  signatureStyle: varchar("signature_style", { length: 16 }).notNull().default("hex"), // "hex" or "prefixed" (sha256=<hex>)
+  updatedBy:      varchar("updated_by", { length: 255 }),
+  updatedAt:      timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Outbox: every webhook waiting to be sent, or already sent, with its retry state.
+export const nexusWebhookEvents = pgTable("nexus_webhook_events", {
+  id:            uuid("id").primaryKey().defaultRandom(),
+  event:         varchar("event", { length: 40 }).notNull(),
+  body:          jsonb("body").notNull(),
+  status:        varchar("status", { length: 12 }).notNull().default("pending"), // pending | sent | failed
+  attempts:      integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  lastStatus:    integer("last_status"),
+  lastError:     text("last_error"),
+  createdAt:     timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  sentAt:        timestamp("sent_at", { withTimezone: true }),
+}, (t) => [
+  index("nexus_webhook_events_due_idx").on(t.status, t.nextAttemptAt),
+  index("nexus_webhook_events_created_idx").on(t.createdAt),
+]);
+
 export type NexusTicketNote = typeof nexusTicketNotes.$inferSelect;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nexusMessageCreated, nexusTicketUpdated } from "@/lib/nexus/webhooks";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { db, supportTickets, ticketReplies } from "@/lib/db";
@@ -78,6 +79,8 @@ export async function POST(
       ...(ticket.status === "resolved" ? { status: "in_progress" } : {}),
     })
     .where(eq(supportTickets.id, id));
+  void nexusMessageCreated(id, reply.id);
+  if (ticket.status === "resolved") void nexusTicketUpdated(id);
 
   // Notify admin inbox
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://cloudsourcehrm.us";

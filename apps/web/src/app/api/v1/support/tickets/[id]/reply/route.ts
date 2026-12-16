@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nexusMessageCreated, nexusTicketUpdated } from "@/lib/nexus/webhooks";
 import { auth } from "@/lib/auth";
 import { db, supportTickets, ticketReplies, users } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -57,6 +58,8 @@ export async function POST(
     resolvedBy: isResolved && !ticket.resolvedBy ? session.user.id : ticket.resolvedBy,
     updatedAt:  new Date(),
   }).where(eq(supportTickets.id, id));
+  void nexusMessageCreated(id, reply.id);
+  if (newStatus !== ticket.status) void nexusTicketUpdated(id);
 
   // 3. Email the user
   const appUrl   = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.cloudsourcehrm.us";

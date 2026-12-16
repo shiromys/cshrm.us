@@ -11,6 +11,7 @@
  *  4. We find that ticket in the DB and append the user's reply
  *  5. If the ticket was resolved/closed, we reopen it to signal new activity
  */
+import { nexusMessageCreated, nexusTicketUpdated } from "@/lib/nexus/webhooks";
 import { NextRequest, NextResponse } from "next/server";
 import { db, supportTickets, ticketReplies } from "@/lib/db";
 import { eq, sql } from "drizzle-orm";
@@ -134,14 +135,16 @@ export async function POST(request: NextRequest) {
   const { name: senderName, email: senderEmail } = parseFromHeader(from);
 
   // 5. Save as a new reply on the ticket
-  await db.insert(ticketReplies).values({
+  const [newReply] = await db.insert(ticketReplies).values({
     ticketId:   ticket.id,
     authorId:   null,         // null = external user (not a staff member)
     authorName: senderName || senderEmail,
     isStaff:    false,
     body,
     // emailedAt not set — this came FROM the user, not sent TO them
-  });
+  }).returning({ id: ticketReplies.id });
+  void nexusMessageCreated(ticket.id, newReply.id);
+  if (ticket.status === "resolved" || ticket.status === "closed") void nexusTicketUpdated(ticket.id);
 
   // 6. If the ticket was resolved/closed, reopen it — user has more to say
   if (ticket.status === "resolved" || ticket.status === "closed") {

@@ -14,6 +14,7 @@ import { eq, lt } from "drizzle-orm";
 import { db, nexusAuditLog, nexusIdempotency } from "@/lib/db";
 import { nexusError } from "./http";
 import { findActiveKeyId, hasActiveKey, touchKey } from "./keys";
+import { ensureWebhookLoop } from "./webhooks";
 
 export type Scope = "support" | "billing:read" | "activity:read";
 
@@ -60,6 +61,21 @@ async function resolveKey(given: string): Promise<{ kind: "full" | "read"; scope
     return { kind: "full", scopes: FULL_SCOPES };
   }
   return null;
+}
+
+/** Spec: allow at least 60 requests a minute. Default here is 600 per key per server; over that, 429 with Retry-After. */
+const RATE_LIMIT = Number(process.env.NEXUS_RATE_LIMIT_PER_MINUTE) || 600;
+const windows = new Map<string, { start: number; count: number }>();
+
+function retryAfterSeconds(bucket: string): number | null {
+  const now = Date.now();
+  const w = windows.get(bucket);
+  if (!w || now - w.start >= 60_000) {
+    windows.set(bucket, { start: now, count: 1 });
+    return null;
+  }
+  w.count += 1;
+  return w.count > RATE_LIMIT ? Math.max(1, Math.ceil((w.start + 60_000 - now) / 1000)) : null;
 }
 
 function clientIp(request: NextRequest): string | null {
@@ -139,6 +155,13 @@ export function nexusRoute<P extends Record<string, string> = Record<string, nev
     if (!key.scopes.includes(scope)) {
       return finish(nexusError(403, "forbidden", `This key does not have the ${scope} permission.`), key.kind);
     }
+
+    // 3b. Rate limit
+    const wait = retryAfterSeconds(key.kind);
+    if (wait !== null) {
+      return finish(nexusError(429, "rate_limited", "Too many requests. Please slow down and try again shortly.", { "Retry-After": String(wait) }), key.kind);
+    }
+    ensureWebhookLoop(); // keeps webhook retries running while the Nexus is connected
 
     // 4. Run the handler (with idempotency for writes)
     let params = {} as P;
