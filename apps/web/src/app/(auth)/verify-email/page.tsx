@@ -8,22 +8,31 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { Turnstile, captchaEnabled } from "@/components/turnstile";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
   const [resending, setResending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function resendVerification() {
     if (!email) return;
     setResending(true);
     try {
-      await authClient.sendVerificationEmail({ email, callbackURL: "/login" });
+      const result = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: "/login",
+        fetchOptions: { headers: { "x-captcha-response": captchaToken } },
+      });
+      if (result.error) throw new Error(result.error.message);
       toast.success("Verification email resent — please check your inbox.");
     } catch {
       toast.error("Could not resend email. Please try again.");
     } finally {
       setResending(false);
+      setCaptchaReset((n) => n + 1); // tokens are single-use
     }
   }
 
@@ -64,13 +73,14 @@ function VerifyEmailContent() {
         <Button asChild className="w-full">
           <Link href="/login">Go to Login</Link>
         </Button>
+        {email && <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />}
         {email && (
           <Button
             variant="ghost"
             size="sm"
             className="w-full text-muted-foreground"
             onClick={resendVerification}
-            disabled={resending}
+            disabled={resending || (captchaEnabled && !captchaToken)}
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${resending ? "animate-spin" : ""}`} />
             {resending ? "Sending…" : "Resend verification email"}

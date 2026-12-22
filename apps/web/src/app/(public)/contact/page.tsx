@@ -2,10 +2,14 @@
 
 import { useState } from "react";
 import { Mail, Clock, Send, MapPin } from "lucide-react";
+import { Turnstile, captchaEnabled } from "@/components/turnstile";
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [honeypot, setHoneypot] = useState(""); // hidden field — humans never fill it
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -14,13 +18,15 @@ export default function ContactPage() {
       const res = await fetch("/api/v1/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, website: honeypot, turnstileToken: captchaToken }),
       });
       if (!res.ok) throw new Error("Failed");
       setStatus("sent");
       setForm({ name: "", email: "", subject: "", message: "" });
     } catch {
       setStatus("error");
+    } finally {
+      setCaptchaReset((n) => n + 1); // tokens are single-use
     }
   };
 
@@ -143,6 +149,22 @@ export default function ContactPage() {
                   />
                 </div>
 
+                {/* Honeypot: off-screen, not focusable */}
+                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
+                <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
+
                 {status === "error" && (
                   <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-4 py-3">
                     Something went wrong. Please try again or email us directly.
@@ -151,7 +173,7 @@ export default function ContactPage() {
 
                 <button
                   type="submit"
-                  disabled={status === "sending"}
+                  disabled={status === "sending" || (captchaEnabled && !captchaToken)}
                   className="w-full bg-pub-600 text-white font-semibold py-3 rounded-lg hover:bg-pub-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {status === "sending" ? (

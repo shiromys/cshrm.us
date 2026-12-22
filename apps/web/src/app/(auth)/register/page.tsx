@@ -13,24 +13,36 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
+import { Turnstile, captchaEnabled } from "@/components/turnstile";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [honeypot, setHoneypot] = useState(""); // hidden field — humans never fill it
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
   });
 
   async function onSubmit(data: RegisterInput) {
+    // Bots auto-fill every input. Pretend success and send nothing.
+    if (honeypot) {
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+      return;
+    }
+
     const result = await signUp.email({
       email: data.email,
       password: data.password,
       name: data.name,
+      fetchOptions: { headers: { "x-captcha-response": captchaToken } },
     });
 
     if (result.error) {
       toast.error(result.error.message ?? "Registration failed");
+      setCaptchaReset((n) => n + 1); // tokens are single-use
       return;
     }
 
@@ -75,12 +87,26 @@ export default function RegisterPage() {
             </div>
             {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
           </div>
+          {/* Honeypot: off-screen, not focusable, ignored by password managers */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <label htmlFor="website">Website</label>
+            <input
+              id="website"
+              name="website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+            />
+          </div>
+          <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
           <p className="text-xs text-muted-foreground bg-blue-50 border border-blue-200 rounded-md p-3">
             Note: One subscription = one sending email address. For multiple sending addresses, create separate accounts.
           </p>
         </CardContent>
         <CardFooter className="flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" disabled={isSubmitting || (captchaEnabled && !captchaToken)}>
             {isSubmitting ? "Creating account..." : "Create account"}
           </Button>
           <p className="text-sm text-muted-foreground">

@@ -2,14 +2,57 @@ import { NextRequest, NextResponse } from "next/server";
 import { nexusTicketCreated } from "@/lib/nexus/webhooks";
 import { db, supportTickets } from "@/lib/db";
 import { mailercloud } from "@/lib/email/mailercloud";
+import { verifyTurnstile } from "@/lib/turnstile";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { isDisposableEmail } from "@/lib/disposable-email";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, subject, message } = await request.json();
+    const body = await request.json();
+    const { email, website, turnstileToken } = body as Record<string, string | undefined>;
 
-    if (!name || !email || !subject || !message) {
+    // Honeypot: real users never fill the hidden "website" field. Pretend success.
+    if (website) return NextResponse.json({ ok: true }, { status: 200 });
+
+    const ip = clientIp(request.headers);
+
+    // At most 3 submissions per IP per 10 minutes
+    if (!rateLimit(`contact:${ip}`, 3, 10 * 60 * 1000)) {
+      return NextResponse.json({ error: "Too many messages. Please try again later." }, { status: 429 });
+    }
+
+    if (!(await verifyTurnstile(turnstileToken, ip))) {
+      return NextResponse.json({ error: "Captcha verification failed. Please try again." }, { status: 400 });
+    }
+
+    const rawName    = String(body.name ?? "").trim();
+    const rawSubject = String(body.subject ?? "").trim();
+    const rawMessage = String(body.message ?? "").trim();
+    if (!rawName || !email || !rawSubject || !rawMessage) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
+    if (!EMAIL_RE.test(email) || email.length > 254 || isDisposableEmail(email)) {
+      return NextResponse.json({ error: "Please enter a valid email address" }, { status: 400 });
+    }
+    if (rawName.length > 100 || rawSubject.length > 200 || rawMessage.length > 5000) {
+      return NextResponse.json({ error: "One of the fields is too long" }, { status: 400 });
+    }
+
+    // Escaped copies for HTML emails — never interpolate raw user input into markup
+    const name    = escapeHtml(rawName);
+    const subject = escapeHtml(rawSubject);
+    const message = escapeHtml(rawMessage);
 
     const fromAddress = process.env.MAILERCLOUD_FROM_EMAIL ?? process.env.EMAIL_FROM_ADDRESS ?? "info@cloudsourcehrm.us";
     const appUrl      = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.cloudsourcehrm.us";
@@ -18,10 +61,10 @@ export async function POST(request: NextRequest) {
     const [ticket] = await db.insert(supportTickets).values({
       userId:         null,
       source:         "contact_form",
-      submitterName:  name.trim(),
+      submitterName:  rawName,
       submitterEmail: email.trim().toLowerCase(),
-      subject:        subject.trim(),
-      body:           message.trim(),
+      subject:        rawSubject,
+      body:           rawMessage,
     }).returning();
     void nexusTicketCreated(ticket.id);
 
@@ -31,7 +74,7 @@ export async function POST(request: NextRequest) {
       toName:   "CloudSourceHRM Support",
       fromName: "CloudSourceHRM Contact Form",
       replyTo:  email,
-      subject:  `[Support #${ticket.id.slice(0, 8).toUpperCase()}] ${subject}`,
+      subject:  `[Support #${ticket.id.slice(0, 8).toUpperCase()}] ${rawSubject.replace(/[\r\n]+/g, " ")}`,
       html: `
         <p><strong>From:</strong> ${name} &lt;${email}&gt;</p>
         <p><strong>Ticket ID:</strong> ${ticket.id.slice(0, 8).toUpperCase()}</p>

@@ -13,12 +13,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff } from "lucide-react";
+import { Turnstile, captchaEnabled } from "@/components/turnstile";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -29,10 +32,12 @@ function LoginForm() {
       email: data.email,
       password: data.password,
       callbackURL: callbackUrl,
+      fetchOptions: { headers: { "x-captcha-response": captchaToken } },
     });
 
     if (result.error) {
       toast.error(result.error.message ?? "Invalid email or password");
+      setCaptchaReset((n) => n + 1); // tokens are single-use
       return;
     }
 
@@ -72,9 +77,10 @@ function LoginForm() {
               Forgot password?
             </Link>
           </div>
+          <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
         </CardContent>
         <CardFooter className="flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" disabled={isSubmitting || (captchaEnabled && !captchaToken)}>
             {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
           <p className="text-sm text-muted-foreground">
